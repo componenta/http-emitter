@@ -66,7 +66,26 @@ final class BufferFailureTest extends TestCase
         $this->runScenario($code);
     }
 
-    private function runScenario(string $code): void
+    public function testRejectsASecondResponseAfterTheFirstBodyWasSent(): void
+    {
+        $code = <<<'PHP'
+            echo 'prior-body';
+            try {
+                (new \Componenta\Http\Emitter())->emit(new \Nyholm\Psr7\Response(200, [], 'second-body'));
+                fwrite(STDERR, 'Expected an emission error');
+                exit(1);
+            } catch (\Componenta\Http\EmitterException $error) {
+                if (!str_starts_with($error->getMessage(), 'Headers already sent')) {
+                    fwrite(STDERR, 'Unexpected emission error');
+                    exit(2);
+                }
+                fwrite(STDOUT, 'rejected');
+            }
+            PHP;
+        $this->runScenario($code, 'prior-bodyrejected');
+    }
+
+    private function runScenario(string $code, string $expectedOutput = 'rejected'): void
     {
         $loader = new \ReflectionClass(\Composer\Autoload\ClassLoader::class);
         $autoload = dirname($loader->getFileName(), 2) . '/autoload.php';
@@ -75,7 +94,7 @@ final class BufferFailureTest extends TestCase
         if (is_string($ini = php_ini_loaded_file())) {
             array_push($command, '-c', $ini);
         }
-        array_push($command, '-r', $code);
+        array_push($command, '-d', 'output_buffering=0', '-r', $code);
         $pipes = [];
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         self::assertIsResource($process);
@@ -102,6 +121,6 @@ final class BufferFailureTest extends TestCase
 
         self::assertSame(0, $status['exitcode'], $error);
         self::assertSame('', $error);
-        self::assertSame('rejected', $output);
+        self::assertSame($expectedOutput, $output);
     }
 }
