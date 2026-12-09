@@ -28,8 +28,7 @@
             ]
         },
         "branch-alias": {
-            "dev-main": "2.0.x-dev",
-            "dev-fix/http-response-audit": "2.0.x-dev"
+            "dev-main": "2.0.x-dev"
         }
     },
     "minimum-stability": "stable",
