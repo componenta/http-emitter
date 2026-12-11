@@ -189,7 +189,7 @@ final class Emitter implements EmitterInterface
             if (in_array($field, ['content-type', 'location'], true) && count($values) !== 1) {
                 throw new EmitterException('CGI response fields must not be repeated: ' . $name);
             }
-            if (preg_match("@^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+$@D", $name) !== 1) {
+            if (!HttpToken::isValid($name)) {
                 throw new EmitterException('Invalid HTTP response field name.');
             }
             foreach ($values as $value) {
