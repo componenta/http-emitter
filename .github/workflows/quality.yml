@@ -45,7 +45,7 @@ jobs:
           "$binary" -v
           "$binary" -v | grep -F "PHP ${{ matrix.php }}."
           echo "PHP_CGI_BINARY=$binary" >> "$GITHUB_ENV"
-      -  name: Pin componenta/http for shared HTTP tokens
+      - name: Pin componenta/http for shared HTTP tokens
         if: github.ref == 'refs/heads/refactor/shared-http-tokens'
         shell: bash
         run: |
@@ -70,7 +70,7 @@ jobs:
         run: composer update --no-interaction --prefer-dist --no-progress
       - if: matrix.dependencies == 'lowest'
         run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
-      -  name: Verify the installed HTTP token source
+      - name: Verify the installed HTTP token source
         if: github.ref == 'refs/heads/refactor/shared-http-tokens'
         shell: bash
         run: |
