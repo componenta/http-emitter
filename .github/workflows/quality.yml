@@ -46,7 +46,7 @@ jobs:
           "$binary" -v | grep -F "PHP ${{ matrix.php }}."
           echo "PHP_CGI_BINARY=$binary" >> "$GITHUB_ENV"
       - name: Pin componenta/http for shared HTTP tokens
-        if: github.ref == 'refs/heads/refactor/shared-contracts-20261212'
+        if: github.ref == 'refs/heads/dev'
         shell: bash
         run: |
           set -euo pipefail
@@ -71,7 +71,7 @@ jobs:
       - if: matrix.dependencies == 'lowest'
         run: composer update --no-interaction --prefer-dist --prefer-lowest --prefer-stable --no-progress
       - name: Verify the installed HTTP token source
-        if: github.ref == 'refs/heads/refactor/shared-contracts-20261212'
+        if: github.ref == 'refs/heads/dev'
         shell: bash
         run: |
           php -r '
