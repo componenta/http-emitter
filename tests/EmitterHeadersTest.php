@@ -10,6 +10,14 @@ use ReflectionClass;
 
 final class EmitterHeadersTest extends TestCase
 {
+    public function testEmitsANumericFieldNameWithoutChangingTheBody(): void
+    {
+        [$headers, $body] = $this->emit(200, ['123' => 'sample'], 'abc');
+
+        self::assertMatchesRegularExpression('/^123: sample\r?$/m', $headers);
+        self::assertSame('abc', $body);
+    }
+
     public function testTransferCodingBelongsToTheTransportNotTheResponseProducer(): void
     {
         [$headers, $body] = $this->emit(200, ['Transfer-Encoding' => 'chunked'], 'abc', expectFailure: true);

@@ -182,6 +182,8 @@ final class Emitter implements EmitterInterface
         }
 
         foreach ($response->getHeaders() as $name => $values) {
+            // PHP converts decimal field names to integer array keys.
+            $name = (string) $name;
             $field = strtolower($name);
             if ($field === 'status') {
                 throw new EmitterException('CGI Status is reserved; use the PSR-7 response status code.');
@@ -204,7 +206,7 @@ final class Emitter implements EmitterInterface
     {
         foreach ($response->getHeaders() as $name => $values) {
             // Preserve cookies already staged by PHP session handling.
-            $replace = strtolower($name) !== 'set-cookie';
+            $replace = strtolower((string) $name) !== 'set-cookie';
             foreach ($values as $value) {
                 header("{$name}: {$value}", $replace);
                 $replace = false;
