@@ -2,7 +2,7 @@
 
 The `EmitterInterface::emit(ResponseInterface $response): void` signature and `Emitter` constructor remain unchanged. The following observable behavior changes require review before upgrading.
 
-- PHP 8.4 and 8.5 are supported, with Componenta Config 3 or 4.
+- PHP 8.4 and 8.5 are supported with Componenta Config `^4.1`.
 - The emitter sends the already prepared response body. It never infers range support; producers must set `Accept-Ranges` only when they implement ranges, and supply an appropriate body and `Content-Range` for 206.
 - For content responses, a seekable stream is rewound and emitted from the beginning. Non-seekable streams are emitted from the current position. Explicit `Content-Length` must be a single decimal integer, must agree with a known seekable size, and is checked against emitted bytes. Invalid framing or stalled reads throw `EmitterException`.
 - Transport coding and trailers are the HTTP server's responsibility. Explicit `Transfer-Encoding` and `Trailer` on content responses are rejected. Do not send pre-chunked content.
