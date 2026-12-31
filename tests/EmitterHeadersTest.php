@@ -276,6 +276,68 @@ final class EmitterHeadersTest extends TestCase
         self::assertStringContainsString('Content-Length: 6', $headers);
     }
 
+    public function testZeroLengthAndEmptyHeadAreDistinguished(): void
+    {
+        [$headers, $body] = $this->emit(200, ['Content-Length' => '000'], '');
+        self::assertMatchesRegularExpression('/^Content-Length: 0\r?$/mi', $headers);
+        self::assertSame('', $body);
+
+        [$headers] = $this->emit(200, [], '', method: 'HEAD');
+        self::assertStringNotContainsString('content-length:', strtolower($headers));
+    }
+
+    public function testRepresentationLengthsRespectTheNativeIntegerBoundary(): void
+    {
+        $max = (string) PHP_INT_MAX;
+        [$headers, $body] = $this->emit(304, ['Content-Length' => '000' . $max], 'discarded');
+        self::assertMatchesRegularExpression('/^Content-Length: ' . $max . '\r?$/mi', $headers);
+        self::assertSame('', $body);
+
+        $overflow = substr($max, 0, -1) . '8';
+        [, $body] = $this->emit(304, ['Content-Length' => $overflow], '', expectFailure: true);
+        self::assertSame('rejected', $body);
+    }
+
+    public function testBodylessResponseDiscardsStagedFramingAndRepresentationMetadata(): void
+    {
+        $staged = [
+            'Content-Length' => '99',
+            'Trailer' => 'X-Old',
+            'Location' => '/old',
+            'Content-Type' => 'application/old',
+            'Content-Language' => 'en',
+            'Content-MD5' => 'old',
+            'Content-Digest' => 'old',
+            'Repr-Digest' => 'old',
+        ];
+        [$headers, $body] = $this->emit(204, [], 'discarded', staged: $staged);
+        self::assertSame('', $body);
+        foreach ($staged as $name => $value) {
+            self::assertStringNotContainsString(strtolower($name . ': ' . $value), strtolower($headers));
+        }
+    }
+
+    public function testStatusBoundariesRemainAvailableForOrdinaryResponses(): void
+    {
+        [$headers, $body] = $this->emit(100, [], 'discarded');
+        self::assertStringContainsString('Status: 100', $headers);
+        self::assertSame('', $body);
+
+        [$headers, $body] = $this->emit(599, [], 'failure');
+        self::assertStringContainsString('Status: 599', $headers);
+        self::assertSame('failure', $body);
+
+        [$headers, $body] = $this->emit(300, [], 'choices', method: 'CONNECT');
+        self::assertStringContainsString('Status: 300', $headers);
+        self::assertSame('choices', $body);
+    }
+
+    public function testFailureOnFirstReadCanStillBeReportedBeforeOutput(): void
+    {
+        [, $body] = $this->emit(200, [], 'abc', expectFailure: true, prohibitRead: true);
+        self::assertSame('rejected', $body);
+    }
+
     /** @return array{string, string} */
     private function emit(int $status, array $headers, string $body, bool $nonSeekable = false, int $consumed = 0, string $method = 'GET', bool $expectFailure = false, bool $stall = false, bool $prohibitRead = false, bool $failAfterOutput = false, array $staged = []): array
     {

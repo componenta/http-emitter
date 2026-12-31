@@ -85,6 +85,18 @@ final class BufferFailureTest extends TestCase
         $this->runScenario($code, 'prior-bodyrejected');
     }
 
+    public function testDiscardsRemovableBuffersBeforeWritingTheResponse(): void
+    {
+        $code = <<<'PHP'
+            ob_start();
+            echo 'stale';
+            ob_start();
+            echo 'also stale';
+            (new \Componenta\Http\Emitter())->emit(new \Nyholm\Psr7\Response(200, [], 'prepared'));
+            PHP;
+        $this->runScenario($code, 'prepared');
+    }
+
     private function runScenario(string $code, string $expectedOutput = 'rejected'): void
     {
         $loader = new \ReflectionClass(\Composer\Autoload\ClassLoader::class);
